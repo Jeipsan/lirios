@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Para vos</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;padding:1.5rem;background:#fff8f8;color:#4a1a2d;font:1.125rem/1.6 Georgia,serif}</style>
+</head>
+<body>
+<p id="aviso" role="status">Abriendo…</p>
+<script>
+(async () => {
+  const aviso = document.getElementById('aviso');
+  const clave = location.hash.slice(1);
+  if (!clave) { aviso.textContent = 'Falta una parte del link. Abrilo completo, tal como te lo mandaron.'; return; }
+  let datos;
+  try {
+    const r = await fetch('datos.bin', { cache: 'no-cache' });
+    if (!r.ok) throw 0;
+    datos = await r.arrayBuffer();
+  } catch { aviso.textContent = 'No se pudo cargar. Revisá tu conexión y volvé a abrir el link.'; return; }
+  try {
+    const bytes = Uint8Array.from(atob(clave.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+    const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: datos.slice(0, 12) }, key, datos.slice(12)));
+    document.open(); document.write(html); document.close();
+  } catch { aviso.textContent = 'El link está incompleto o mal copiado. Abrilo tal como te lo mandaron.'; }
+})();
+</script>
+</body>
+</html>
